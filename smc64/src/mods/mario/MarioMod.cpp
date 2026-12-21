@@ -105,11 +105,16 @@ void MarioMod::init() {
         Mod::Mario::teleportMario(position);
     });
 
-    // We do our own entity collision for Mario. Skip the engine's.
     Spark::EntityVsEntityCollision::addHandler(modId_, +[](void*, auto next, uint32_t flags, uint32_t otherEntityHandle, Vec3* pos, float radius, float param_5, float param_6, uint32_t entityHandle, void* p8) {
         uint32_t playerHandle = Engine::getPlayerHandle();
         if (entityHandle == playerHandle || otherEntityHandle == playerHandle) {
-            return;
+            // We do our own entity collision for Mario. Skip the engine's for bipeds to keep Mario from pushing them through walls.
+            // Note for future: A better approach may be to integrate the two engine's
+            // positional solving so Mario can push entities without pushing them through obstacles.
+            auto otherHandle = entityHandle == playerHandle ? otherEntityHandle : entityHandle;
+            auto otherEntity = Engine::getEntityPointer(otherHandle);
+            if (otherEntity && otherEntity->entityCategory == Engine::EntityCategory_Biped)
+                return;
         }
         next(flags, otherEntityHandle, pos, radius, param_5, param_6, entityHandle, p8);
     }, nullptr);

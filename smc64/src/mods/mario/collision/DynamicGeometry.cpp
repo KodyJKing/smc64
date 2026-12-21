@@ -37,6 +37,10 @@ namespace Mod::Mario::DynamicGeometry {
     bool isBridge(Engine::Tag* entityTag) {
         if (entityTag) {
             auto path = entityTag->getResourcePath();
+            if (!Memory::isAllocatedFast(path)) {
+                LOG("Path is not allocated for tag with handle: " << (void*) entityTag->tagID);
+                return false;
+            }
             if (path && strstr(path, "bridge") != nullptr) {
                 return true;
             }
@@ -311,6 +315,7 @@ namespace Mod::Mario::DynamicGeometry {
             auto tag = entity->tag();
             if (tag) {
                 auto tagPath = tag->getResourcePath();
+                if (!Memory::isAllocatedFast(tagPath)) return false;
                 if (tagPath && std::string(tagPath).find("characters\\flood_infection\\flood_infection") != std::string::npos) {
                     return false;
                 }

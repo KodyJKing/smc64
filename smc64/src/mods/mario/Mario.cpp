@@ -28,6 +28,7 @@
 #include "MarioShieldRegen.hpp"
 
 #include "spark/hook/Hooks.hpp"
+#include "spark/persistence/Persistence.hpp"
 #include "spark/overlay/Gizmos.hpp"
 #include "imgui.h"
 
@@ -178,10 +179,11 @@ namespace Mod::Mario {
             createSpawnPlatform(local);
             marioId = sm64_mario_create(local.x, local.y, local.z);
 
-            // Initialize the last_mario_action global to Mario's initial action.
-            uint32_t savedAction = Engine::Scripting::readGlobal("last_mario_action");
-            uint32_t sanitizedAction = Mod::Mario::sanitizePersistedAction(savedAction);
-            sm64_set_mario_action(marioId, sanitizedAction);
+            auto pSavedAction = Spark::Persistence::getValue<uint32_t>("last_mario_action");
+            if (pSavedAction) {
+                uint32_t sanitizedAction = Mod::Mario::sanitizePersistedAction(*pSavedAction);
+                sm64_set_mario_action(marioId, sanitizedAction);
+            }
         }
         if (marioId < 0) {
             printf("Failed to create Mario instance.\n");
@@ -268,6 +270,8 @@ namespace Mod::Mario {
     void free() {
         #ifdef ENABLE_MARIO
         LOG("free() called, freeing Mario state and resources.");
+
+        ThirdPersonFix::free();
 
         // Join the audio thread first — it holds s_sm64Mutex during sm64_audio_tick.
         // sm64_mario_delete and sm64_global_terminate don't acquire that mutex, so
@@ -398,9 +402,8 @@ namespace Mod::Mario {
         Mod::Mario::Shell::updateShellState();
         Mod::Mario::PowderKeg::update();
 
-        // Save last_mario_action global.
-        std::string command = "(set last_mario_action " + std::to_string(marioState.action) + ")";
-        Engine::Scripting::submit(command.c_str());
+        auto pSavedAction = Spark::Persistence::getValue<uint32_t>("last_mario_action");
+        if (pSavedAction) *pSavedAction = marioState.action;
 
         #endif
     }

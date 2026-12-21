@@ -7,11 +7,14 @@
 #include "../MarioState.hpp"
 #include "engine/halo1.hpp"
 #include "spark/input/Bindings.hpp"
+#include "spark/persistence/Persistence.hpp"
 #include "decomp/sm64.h"
 #include "decomp/audio_defines.h"
 #include "../MarioGameSpeed.hpp"
 
 namespace Mod::Mario::PowderKeg {
+
+    static const char* kPowderKegChargesKey = "powder_keg_charges";
 
     bool isPowderKeg(Engine::Entity* entity) {
         return entity && entity->fromResourcePath(POWDER_KEG_RESOURCE_PATH);
@@ -30,7 +33,9 @@ namespace Mod::Mario::PowderKeg {
     }
 
     uint32_t getKegCharges() {
-        return Engine::Scripting::readGlobal("powder_keg_charges");
+        auto pCharges = Spark::Persistence::getValue<uint32_t>(kPowderKegChargesKey);
+        if (!pCharges) return 0;
+        return *pCharges;
     }
 
     bool isKegEquiped() {
@@ -39,9 +44,9 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void setKegCharges(uint32_t charges) {
-        std::string command = "(set powder_keg_charges " + std::to_string(charges) + ")";
-        const char* commandCStr = command.c_str();
-        Engine::Scripting::submit(commandCStr);
+        auto pCharges = Spark::Persistence::getValue<uint32_t>(kPowderKegChargesKey);
+        if (!pCharges) return;
+        *pCharges = charges;
     }
 
     void setKegEquiped(bool active) {
@@ -53,13 +58,11 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void consumeKegCharge() {
-        // Still experimenting with how to balance this. Gonna let players have unlimited charges for now.
-
-        // uint32_t charges = getKegCharges();
-        // if (charges > 0) {
-        //     charges--;
-        //     setKegCharges(charges);
-        // }
+        uint32_t charges = getKegCharges();
+        if (charges > 0) {
+            charges--;
+            setKegCharges(charges);
+        }
     }
 
     void updatePose() {

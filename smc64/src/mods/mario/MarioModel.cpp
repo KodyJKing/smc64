@@ -6,6 +6,9 @@
 #include "Coordinates.hpp"
 #include "spark/hook/Hooks.hpp"
 #include "functions/CheifToMario.hpp"
+#include "engine/entity/entity_engine_functions.hpp"
+
+#include "decomp/audio_defines.h"
 
 // #define DEBUG_MARIO_MODEL 1
 
@@ -32,15 +35,19 @@ namespace Mod::Mario::MarioModel {
         return isMario(entity);
     }
 
-    void updateMarioPosition(Engine::Entity* marioEntity, Vec3 newPos) {
-        if (!marioEntity) return;
-
-        marioEntity->pos = newPos;
-        
+    void clusterHack() {
+        if (marioHandle == 0xFFFFFFFF || !Engine::entityValid(marioHandle)) return;
         // Filthy hack to work around the fact that we're bypassing Halo's entity movement bookkeeping.
         // I suspect this is updating things like cluster and wake/sleep state.
-        Engine::Scripting::submit("(objects_attach (player0) \"\" mario_model \"\")");
-        Engine::Scripting::submit("(objects_detach (player0) mario_model)");
+        auto playerHandle = Engine::getPlayerHandle();
+        Engine::entitiesAttach(playerHandle, "", marioHandle, "");
+        Engine::entitiesDetach(playerHandle, marioHandle);
+    }
+
+    void updateMarioPosition(Engine::Entity* marioEntity, Vec3 newPos) {
+        if (!marioEntity) return;
+        marioEntity->pos = newPos;
+        clusterHack();
     }
 
     void updatePose( uint32_t entityHandle, Engine::Entity* marioEntity) {
@@ -67,17 +74,34 @@ namespace Mod::Mario::MarioModel {
 
     uint32_t marioHandle  = 0xFFFFFFFF;
 
-    uint32_t spawnMarioModel(Vec3 position) {
-        auto tag = Engine::findTag(marioTagPath, "weap");
-        if (!tag) return NULL_HANDLE;
+    void spawnMarioModel(Vec3 position) {
+        auto resourcePathCstr = "smc64\\mario\\mario";
+        auto tag = Engine::findTag(resourcePathCstr, "weap");
+        if (!tag) return;
 
-        Engine::SpawnObjectArgs args{};
-        args.objectTagId    = tag->tagID;
-        args.ownerEntityHandle  = NULL_HANDLE;
-        args.spawnPosition      = position;
+        Engine::SpawnObjectArgs args{0};
+        args.objectTagId = tag->tagID;
+        args.spawnPosition = position;
+        args.ownerEntityHandle = NULL_HANDLE;
+        
+        args.unknown1 = 0;
+        args.unknown2 = 0;
+        args.unknown3 = 0xFFFFFFFF;
+        args.unknown4 = 0;
+        args.unknown5 = 3;
 
-        if (!Spark::SpawnObject::original) return NULL_HANDLE;
-        return Spark::SpawnObject::original(&args, 3, 0, 0);
+        uint32_t flags = 3;
+
+        auto handle = Spark::SpawnObject::dispatch(&args, flags, 0, 0);
+
+        auto entity = Engine::getEntityPointer(handle);
+        if (!entity) return;
+
+        entity->pos = position + Vec3{ 0.0f, 0.0f, 0.1f };
+        entity->vel = Vec3{ 0.0f, 0.0f, 0.0f };
+        entity->angularVelocity = Vec3{ 0.0f, 0.0f, 0.001f };
+
+        marioHandle = handle;
     }
 
     void renderEntity(Engine::RenderEntityRequest *request, Engine::renderEntity_t renderEntityOriginal) {
@@ -131,9 +155,20 @@ namespace Mod::Mario::MarioModel {
 
         Spark::UpdateAllEntities::addHandler(modId, +[](void*, auto next) {
             next();
+            if (!Mario::marioInControl()) return;
+
+            if (marioHandle == NULL_HANDLE || !Engine::entityValid(marioHandle)) {
+                auto playerPos = Engine::getPlayerPosition();
+                spawnMarioModel(playerPos.value_or(Vec3{0.0f, 0.0f, 0.0f}));
+                sm64_play_sound_global(SOUND_MARIO_HELLO);
+            }
+
             auto now = GetTickCount64();
-            if (marioModelLastUpdatedTick != 0 && now - marioModelLastUpdatedTick > 50) {
-                Engine::Scripting::submit("(object_create_anew mario_model)");
+            if (now - marioModelLastUpdatedTick > 50) {
+                // ! Don't run this every frame.
+                // It will cause visual desync between Mario and his weapon.
+                clusterHack(); 
+                marioModelLastUpdatedTick = now;
             }
         }, nullptr);
     }

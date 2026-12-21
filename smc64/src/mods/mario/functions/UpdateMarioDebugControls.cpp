@@ -7,6 +7,7 @@
 #include "spark/input/Bindings.hpp"
 #include <windows.h>
 #include "../powerups/PowderKeg.hpp"
+#include "spark/hook/Hooks.hpp"
 
 namespace Mod::Mario {
 
@@ -20,8 +21,6 @@ namespace Mod::Mario {
         static unsigned char debug1WasPressed = false;
         if (Spark::Input::actionPressed("mario:debug1", &debug1WasPressed)) {
             sm64_set_mario_action_arg(marioId, ACT_RIDING_SHELL_GROUND, 0);
-
-            // sm64_set_mario_action_arg(marioId, ACT_CRAZY_BOX_BOUNCE, 0);
             
             // sm64_set_mario_state(marioId, marioState.flags | MARIO_WING_CAP);
             // sm64_set_mario_action(marioId, ACT_FLYING_TRIPLE_JUMP);
@@ -32,15 +31,18 @@ namespace Mod::Mario {
             
             // sm64_set_mario_velocity(marioId, 0, 150, 0);
             
-            // Mod::Mario::killPlayer();
-            
             // sm64_set_mario_action(marioId, ACT_GROUND_BONK);
         }
-
+        
         static unsigned char debug2WasPressed = false;
         if (Spark::Input::actionPressed("mario:debug2", &debug2WasPressed)) {
             // toggle keg
             Mod::Mario::PowderKeg::setKegEquiped(!Mod::Mario::PowderKeg::isKegEquiped());
+        }
+        
+        static unsigned char debug3WasPressed = false;
+        if (Spark::Input::actionPressed("mario:debug3", &debug3WasPressed)) {
+            sm64_set_mario_action_arg(marioId, ACT_CRAZY_BOX_BOUNCE, 0);
         }
     }
 
