@@ -10,6 +10,7 @@
 #include "MarioPauseTab.hpp"
 #include "spark/events/TeleportPlayer.hpp"
 #include "functions/TeleportMario.hpp"
+#include "functions/MarioModelSwap.hpp"
 
 // #define DEBUG_MARIO_MOD 1
 
@@ -143,9 +144,20 @@ void MarioMod::init() {
         }
     }, nullptr);
 
+    Mod::Mario::swapCyborgModels(false); 
 }
 
 void MarioMod::free() {
+
+    // Restore Cheif size to 1.0f;
+    {
+        auto playerHandle = Engine::getPlayerHandle();
+        if (playerHandle != 0xFFFFFFFF) 
+            Spark::ObjectSetScale::original(playerHandle, 1.0f, 0);
+    }
+    
+    Mod::Mario::swapCyborgModels(true);
+    
     if (!Mod::Mario::checkRom(false)) {
         LOG("SM64 ROM file not found. Mario mod was not initialized, skipping free().");
         return;
