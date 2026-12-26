@@ -8,6 +8,9 @@
 		},
 		{
 			"path": "vendor/spark"
+		},
+		{
+			"path": "../../sm64"
 		}
 	],
 	"settings": {

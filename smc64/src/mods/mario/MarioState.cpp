@@ -4,6 +4,7 @@
 #include "decomp/sm64.h"
 #include "level-edit/MarioLevelEdit.hpp"
 #include "collision/MarioBSPChunk.hpp"
+#include "Coordinates.hpp"
 
 namespace Mod::Mario {
     bool enableMario = true;
@@ -29,6 +30,10 @@ namespace Mod::Mario {
             marioState.position[1],
             marioState.position[2]
         };
+    }
+
+    Vec3 getMarioPositionInHaloCoords() {
+        return Mod::Mario::Coordinates::marioLocalToHaloWorld(getMarioPosition(), marioChunk);
     }
 
     void setMarioPosition(const Vec3& position) {

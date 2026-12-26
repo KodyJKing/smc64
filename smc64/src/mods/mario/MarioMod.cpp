@@ -42,6 +42,28 @@ void MarioMod::init() {
         next();
     }, nullptr);
 
+    Spark::UpdateEntity::addHandler(modId_, +[](void*, auto next, uint32_t entityHandle) {
+        bool isCoin = false;
+        auto entity = Engine::getEntityPointer(entityHandle);
+        if (entity && entity->fromResourcePath("smc64\\coin\\coin")) {
+            isCoin = true;
+        }
+        Vec3 oldAngularVelocity = entity ? entity->angularVelocity : Vec3{0.0f, 0.0f, 0.0f};
+        uint64_t result = next(entityHandle);
+        if (isCoin && entity) {
+            float angularVelocityLength = entity->angularVelocity.length();
+            float oldAngularVelocityLength = oldAngularVelocity.length();
+            if (angularVelocityLength < 0.1f) {
+                entity->angularVelocity = entity->angularVelocity.normalize() * 0.1f;
+            } else if (angularVelocityLength > oldAngularVelocityLength) {
+                float dl = angularVelocityLength - oldAngularVelocityLength;
+                angularVelocityLength += dl * 5.0f;
+                entity->angularVelocity = entity->angularVelocity.normalize() * angularVelocityLength;
+            }
+        }
+        return result;
+    }, nullptr);
+
     Spark::UpdateAllEntities::addHandler(modId_, +[](void*, auto next) {
         Mod::Mario::update();
         next();
@@ -149,12 +171,12 @@ void MarioMod::init() {
 
 void MarioMod::free() {
 
-    // Restore Cheif size to 1.0f;
-    {
-        auto playerHandle = Engine::getPlayerHandle();
-        if (playerHandle != 0xFFFFFFFF) 
-            Spark::ObjectSetScale::original(playerHandle, 1.0f, 0);
-    }
+    // // Restore Cheif size to 1.0f;
+    // {
+    //     auto playerHandle = Engine::getPlayerHandle();
+    //     if (playerHandle != 0xFFFFFFFF) 
+    //         Spark::ObjectSetScale::original(playerHandle, 1.0f, 0);
+    // }
     
     Mod::Mario::swapCyborgModels(true);
     

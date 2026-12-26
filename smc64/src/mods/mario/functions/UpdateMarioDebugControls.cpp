@@ -11,6 +11,40 @@
 
 namespace Mod::Mario {
 
+    static void spawnEquipment(const std::string& resourcePath, Vec3 position) {
+        if (resourcePath.empty()) return;
+
+        auto resourcePathCstr = resourcePath.c_str();
+        auto tag = Engine::findTag(resourcePathCstr, "eqip");
+        if (!tag) return;
+
+        Engine::SpawnObjectArgs args{0};
+        args.objectTagId = tag->tagID;
+        args.spawnPosition = position;
+        args.ownerEntityHandle = NULL_HANDLE;
+        
+        args.unknown1 = 0;
+        args.unknown2 = 0;
+        args.unknown3 = 0xFFFFFFFF;
+        args.unknown4 = 0;
+        args.unknown5 = 3;
+
+        uint32_t flags = 3;
+
+        auto handle = Spark::SpawnObject::dispatch(&args, flags, 0, 0);
+
+        auto entity = Engine::getEntityPointer(handle);
+        if (!entity) {
+            Beep(1440, 50);
+            Beep(1440, 50);
+            return;
+        }
+
+        entity->pos = position + Vec3{ 0.0f, 0.0f, 0.1f };
+        entity->vel = Vec3{ 0.0f, 0.0f, 0.0f };
+        entity->angularVelocity = Vec3{ 0.0f, 0.0f, 0.1f };
+    }
+
     void updateMarioDebugControls() {
         if (GetAsyncKeyState(VK_F3) & 1) enableMario = !enableMario;
         if (GetAsyncKeyState(VK_F4) & 1) {
@@ -42,7 +76,8 @@ namespace Mod::Mario {
         
         static unsigned char debug3WasPressed = false;
         if (Spark::Input::actionPressed("mario:debug3", &debug3WasPressed)) {
-            sm64_set_mario_action_arg(marioId, ACT_CRAZY_BOX_BOUNCE, 0);
+            spawnEquipment("smc64\\coin\\coin", Mario::getMarioPositionInHaloCoords());
+            // sm64_set_mario_action_arg(marioId, ACT_CRAZY_BOX_BOUNCE, 0);
         }
     }
 
