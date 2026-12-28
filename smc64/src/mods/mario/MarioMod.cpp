@@ -11,14 +11,20 @@
 #include "spark/events/TeleportPlayer.hpp"
 #include "functions/TeleportMario.hpp"
 #include "functions/MarioModelSwap.hpp"
+#include "powerups/Equipment.hpp"
 
-// #define DEBUG_MARIO_MOD 1
+#include "decomp/sm64.h"
+#include "decomp/audio_defines.h"
+
+#define DEBUG_MARIO_MOD 1
 
 #ifdef DEBUG_MARIO_MOD
     #define LOG(x) std::cout << "[MarioMod] " << x << std::endl;
 #else
     #define LOG(x) ;
 #endif
+
+// const char* kCoinResourcePath = "smc64\\coin\\coin";
 
 void MarioMod::init() {
     using Bus = Spark::EventBus<void>;
@@ -42,27 +48,7 @@ void MarioMod::init() {
         next();
     }, nullptr);
 
-    Spark::UpdateEntity::addHandler(modId_, +[](void*, auto next, uint32_t entityHandle) {
-        bool isCoin = false;
-        auto entity = Engine::getEntityPointer(entityHandle);
-        if (entity && entity->fromResourcePath("smc64\\coin\\coin")) {
-            isCoin = true;
-        }
-        Vec3 oldAngularVelocity = entity ? entity->angularVelocity : Vec3{0.0f, 0.0f, 0.0f};
-        uint64_t result = next(entityHandle);
-        if (isCoin && entity) {
-            float angularVelocityLength = entity->angularVelocity.length();
-            float oldAngularVelocityLength = oldAngularVelocity.length();
-            if (angularVelocityLength < 0.1f) {
-                entity->angularVelocity = entity->angularVelocity.normalize() * 0.1f;
-            } else if (angularVelocityLength > oldAngularVelocityLength) {
-                float dl = angularVelocityLength - oldAngularVelocityLength;
-                angularVelocityLength += dl * 5.0f;
-                entity->angularVelocity = entity->angularVelocity.normalize() * angularVelocityLength;
-            }
-        }
-        return result;
-    }, nullptr);
+    Mod::Mario::Equipment::initHandlers(modId_);
 
     Spark::UpdateAllEntities::addHandler(modId_, +[](void*, auto next) {
         Mod::Mario::update();
@@ -166,7 +152,7 @@ void MarioMod::init() {
         }
     }, nullptr);
 
-    Mod::Mario::swapCyborgModels(false); 
+    Mod::Mario::swapCyborgModels(FALSE); 
 }
 
 void MarioMod::free() {

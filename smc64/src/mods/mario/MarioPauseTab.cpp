@@ -1,5 +1,6 @@
 #include "functions/DumpMarioGeometry.hpp"
 #include "debug/MarioSoundBoard.hpp"
+#include "debug/MarioMusicBoard.hpp"
 #include "imgui.h"
 
 namespace Mod::Mario {
@@ -12,9 +13,11 @@ namespace Mod::Mario {
                 dumpMarioGeometry();
             }
             renderSoundBoardButton();
+            renderMusicBoardButton();
             ImGui::EndTabItem();
         }
         renderSoundBoard();
+        renderMusicBoard();
         #endif
         
     }

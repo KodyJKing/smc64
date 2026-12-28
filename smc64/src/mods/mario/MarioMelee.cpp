@@ -9,6 +9,7 @@
 #include "engine/raycast.hpp"
 #include "spark/hook/Hooks.hpp"
 #include "spark/overlay/Gizmos.hpp"
+#include "functions/SoundFunctions.hpp"
 
 #include "decomp/sm64.h"
 
@@ -79,10 +80,6 @@ namespace Mod::Mario::MarioMelee {
         return Engine::findTag(kDamageTagPath, "jpt!");
     }
 
-    static Engine::Tag* getBipedImpactSoundTag() {
-        return Engine::findTag(kBipedImpactSoundTagPath, "snd!");
-    }
-
     static Vec3 fistPosition(size_t fistIndex) {
         auto boneName = (fistIndex == 0) ? "frame left_hand" : "frame right_hand";
         Engine::Transform bone = getMarioBoneByName(boneName);
@@ -125,10 +122,7 @@ namespace Mod::Mario::MarioMelee {
         // Spark::DamageEntity::original(&ev, targetHandle, 0, 0, boneIndex, 0);
         Spark::DamageEntity::dispatch(&ev, targetHandle, 0, 0, boneIndex, 0);
 
-        auto* soundTag = getBipedImpactSoundTag();
-        if (soundTag) {
-            Spark::SoundImpulseStart::original(soundTag->tagID, 0xFFFFFFFF, 1);
-        }
+        Mod::Mario::Sound::playSoundImpulse(kBipedImpactSoundTagPath);
 
         // Player does not get shield regen for melee damage dealt while shell riding.
         if (targetWasAlive) {
@@ -150,7 +144,7 @@ namespace Mod::Mario::MarioMelee {
 
         // Prefetch tags to avoid hitches during gameplay.
         getDamageTag();
-        getBipedImpactSoundTag();
+        Engine::findTag(kBipedImpactSoundTagPath, "snd!");
 
         for (int i = 0; i < 4; i++) if (sCooldown[i] > 0) --sCooldown[i];
 

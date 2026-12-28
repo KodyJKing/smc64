@@ -10,6 +10,7 @@
 #include "decomp/sm64.h"
 #include "decomp/audio_defines.h"
 #include "libsm64.h"
+#include "functions/EquipmentFunctions.hpp"
 
 #include <unordered_map>
 #include <cmath>
@@ -143,36 +144,11 @@ namespace Mod::Mario::GoombaStomp {
     }
 
     static void spawnEquipment(const std::string& resourcePath, Vec3 position, uint32_t victimHandle) {
-        if (resourcePath.empty()) return;
-
-        auto resourcePathCstr = resourcePath.c_str();
-        auto tag = Engine::findTag(resourcePathCstr, "eqip");
-        if (!tag) return;
-
-        Engine::SpawnObjectArgs args{0};
-        args.objectTagId = tag->tagID;
-        args.spawnPosition = position;
-        // args.ownerEntityHandle = victimHandle;
-        args.ownerEntityHandle = NULL_HANDLE;
-        
-        args.unknown1 = 0;
-        args.unknown2 = 0;
-        args.unknown3 = 0xFFFFFFFF;
-        args.unknown4 = 0;
-        args.unknown5 = 3;
-
-        uint32_t flags = 3;
-
-        auto handle = Spark::SpawnObject::dispatch(&args, flags, 0, 0);
+        auto handle = Mod::Mario::spawnEquipment(resourcePath, position + Vec3{ 0.0f, 0.0f, 0.1f });
 
         auto entity = Engine::getEntityPointer(handle);
-        if (!entity) {
-            Beep(1440, 50);
-            Beep(1440, 50);
-            return;
-        }
+        if (!entity) return;
 
-        entity->pos = position + Vec3{ 0.0f, 0.0f, 0.1f };
         entity->vel = Vec3{ 0.0f, 0.0f, 0.0f };
         entity->angularVelocity = Vec3{ 0.0f, 0.0f, 0.001f };
     }

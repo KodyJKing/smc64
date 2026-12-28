@@ -11,6 +11,7 @@
 #include "decomp/sm64.h"
 #include "decomp/audio_defines.h"
 #include "../MarioGameSpeed.hpp"
+#include "../functions/SoundFunctions.hpp"
 
 namespace Mod::Mario::PowderKeg {
 
@@ -20,16 +21,8 @@ namespace Mod::Mario::PowderKeg {
         return entity && entity->fromResourcePath(POWDER_KEG_RESOURCE_PATH);
     }
 
-    bool marioIsTouchingKegEquipment() {
-        auto marioPos = marioWorldPosition();
-        bool touching = false;
-        Engine::foreachEntityInRadius(marioPos, 0.3f, [&touching](Engine::Entity* entity) {
-            if (!touching && isPowderKeg(entity)) {
-                removeEquipmentEntity(entity);
-                touching = true;
-            }
-        });
-        return touching;
+    void playEquipSound() {
+        Mod::Mario::Sound::playSoundImpulse("sound\\sfx\\weapons\\weapon_pickup_ammo\\grenade_ammo", 2.0f);
     }
 
     uint32_t getKegCharges() {
@@ -51,7 +44,8 @@ namespace Mod::Mario::PowderKeg {
 
     void setKegEquiped(bool active) {
         if (active) {
-            setKegCharges(20);
+            setKegCharges(5);
+            playEquipSound();
         } else {
             setKegCharges(0);
         }
@@ -177,11 +171,11 @@ namespace Mod::Mario::PowderKeg {
         lastSpeed = currentSpeed;
     }
     
-    void updateControls() {
+    void updateControls(bool wasEquiped) {
         auto currentAction = marioState.action;
         auto static lastAction = currentAction;
 
-        if (currentAction != lastAction) {
+        if (wasEquiped && currentAction != lastAction) {
             onActionStart(currentAction, lastAction);
         }
 
@@ -189,14 +183,14 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void update() {
+        static bool wasEquiped = false;
         updatePose();
         if (!isKegEquiped()) {
-            if (marioIsTouchingKegEquipment()) {
-                setKegEquiped(true);
-            }
+            wasEquiped = false;
         } else {
-            updateControls();
+            updateControls(wasEquiped);
             updateMarioBonkDamage();
+            wasEquiped = true;
         }
     }
 
