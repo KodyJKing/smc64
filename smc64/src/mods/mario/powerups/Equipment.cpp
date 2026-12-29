@@ -11,6 +11,7 @@
 #include "math/Math.hpp"
 #include "Loot.hpp"
 #include "Coins.hpp"
+#include "Shell.hpp"
 
 #define COIN_RESOURCE_PATH "smc64\\coin\\coin"
 #define COIN_RED_RESOURCE_PATH "smc64\\coin\\coin_red"
@@ -30,6 +31,10 @@ namespace Mod::Mario::Equipment {
         if (!equipment) return false;
         if (equipment->fromResourcePath(POWDER_KEG_RESOURCE_PATH)) {
             Mod::Mario::PowderKeg::setKegEquiped(true);
+            return true;
+        }
+        if (equipment->fromResourcePath(SHIELD_RESOURCE_PATH)) {
+            Mod:Mario::Shell::putMarioOnShell();
             return true;
         }
         
@@ -52,24 +57,25 @@ namespace Mod::Mario::Equipment {
         auto entity = Engine::getEntityPointer(entityHandle);
         if (!entity) return;
 
-        // Drop loot.
-        const float zOffset = 0.5f;
-        const float velocityScale = 0.05f;
-        Vec3 spawnPos = entity->pos + Vec3{0.0f, 0.0f, zOffset};
+        // // Drop loot.
+        // const float zOffset = 0.5f;
+        // const float velocityScale = 0.05f;
+        // Vec3 spawnPos = entity->pos + Vec3{0.0f, 0.0f, zOffset};
         Loot::LootEvent event{};
         event.attackerHandle = Engine::getPlayerHandle();
         event.victimHandle = entityHandle;
         event.hitBoneIndex = hitBoneIndex;
         event.event = &damageEvent;
-        auto lootResourcePath = Loot::randomLoot(event);
-        auto handle = spawnEquipment(lootResourcePath, spawnPos);
-        auto spawned = Engine::getEntityPointer(handle);
-        if (spawned) {
-            Vec3 boost = Vec3::randomGaussian(0.5f);
-            boost.z = std::abs(boost.z);
-            spawned->vel = (boost + damageEvent.hitDirection) * velocityScale;
-            spawned->vel.z = 0.05f;
-        }
+        // auto lootResourcePath = Loot::randomLoot(event);
+        // auto handle = spawnEquipment(lootResourcePath, spawnPos);
+        // auto spawned = Engine::getEntityPointer(handle);
+        // if (spawned) {
+        //     Vec3 boost = Vec3::randomGaussian(0.5f);
+        //     boost.z = std::abs(boost.z);
+        //     spawned->vel = (boost + damageEvent.hitDirection) * velocityScale;
+        //     spawned->vel.z = 0.05f;
+        // }
+        Loot::dropLoot(event);
     }
 
     void initHandlers(Spark::ModId modId_) {
@@ -108,7 +114,7 @@ namespace Mod::Mario::Equipment {
         }, nullptr);
 
         Spark::UpdateAllEntities::addHandler(modId_, +[](void*, auto next) {
-            Coins::tickSound();
+            Coins::tick();
             return next();
         }, nullptr);
 

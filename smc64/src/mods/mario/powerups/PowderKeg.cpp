@@ -86,7 +86,7 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void dealBoostDamage(float amount = 0.5f) {
-        Mod::Mario::damagePlayer(amount, 1.0f);
+        // Mod::Mario::damagePlayer(amount, 1.0f);
         grantFreeBulletTime(1000);
     }
 
@@ -163,7 +163,7 @@ namespace Mod::Mario::PowderKeg {
 
         if (bonkDamage(currentAction) && !bonkDamage(lastAction)) {
             auto damage = bonkDamage(currentAction) * lastSpeed / 16.0f;
-            Mod::Mario::damagePlayer((float) damage, 1.0f);
+            // Mod::Mario::damagePlayer((float) damage, 1.0f);
             if (damage > 5.0f) spawnExplosionEffect();
         }
 

@@ -5,4 +5,5 @@
 namespace Mod::Mario::Shell {
     void updateShellState();
     void updateShellPose();
+    void putMarioOnShell();
 }

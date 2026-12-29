@@ -47,7 +47,7 @@
 #include "MarioWeaponKick.hpp"
 #include "AdrenalineSystem.hpp"
 #include "MarioGoombaStomp.hpp"
-#include "MarioShell.hpp"
+#include "powerups/Shell.hpp"
 #include "powerups/PowderKeg.hpp"
 #include "functions/MarioToCheif.hpp"
 #include "functions/CheifToMario.hpp"
