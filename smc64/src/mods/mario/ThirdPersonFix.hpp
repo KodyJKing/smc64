@@ -4,4 +4,5 @@
 
 namespace Mod::Mario::ThirdPersonFix {
     void registerHandlers(Spark::ModId modId);
+    void free();
 }

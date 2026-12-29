@@ -25,7 +25,8 @@ namespace Mod::Mario {
     extern Vec3i marioChunk;
 
     Vec3 getMarioPosition();
-    void setMarioPosition(const Vec3& position);
+    Vec3 getMarioPositionInHaloCoords();
+    void setMarioPosition(const Vec3 &position);
 
     bool marioExists();
     bool marioDead();

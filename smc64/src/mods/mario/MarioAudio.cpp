@@ -141,7 +141,10 @@ std::mutex& sm64Mutex() {
 void setGameSpeed(float speed) {
     if (!s_state) return;
     const float maxSpeed = 4.0f; // Must match the MaxFrequencyRatio set in init().
-    const float minSpeed = 0.25f; // Must match the MinFrequencyRatio set in init().
+    
+    // const float minSpeed = 0.25f; // Increasing to 0.5 as concession for music quality. Todo: Update LibSM64 to allow splitting music and other audio.
+    const float minSpeed = 0.5f; // Must match the MinFrequencyRatio set in init().
+
     float ratio = speed < minSpeed ? minSpeed : (speed > maxSpeed ? maxSpeed : speed);
     std::lock_guard<std::mutex> lock(s_state->voiceMutex);
     if (s_state && s_state->source)

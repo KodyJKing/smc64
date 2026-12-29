@@ -9,6 +9,8 @@
 
 #include "decomp/sm64.h"
 
+#define ENABLE_MARIO_GAMESPEED 1
+
 namespace Mod::Mario {
 
     float smoothedGameSpeed = 1.0f;
@@ -43,6 +45,7 @@ namespace Mod::Mario {
     }
 
     void updateGameSpeed(Engine::Entity& player) {
+        #ifdef ENABLE_MARIO_GAMESPEED
         float costMultiplier = shieldCostMultiplier();
         bool airborne = marioAirborne();
         bool hasSheilds = player.shield > 0 || costMultiplier == 0.0f;
@@ -60,6 +63,7 @@ namespace Mod::Mario {
         smoothedGameSpeed += (gamespeed - smoothedGameSpeed) * smoothingFactor;
 
         setGameSpeed(smoothedGameSpeed);
+        #endif
     }
 
     void grantFreeBulletTime(uint64_t durationMillis) {

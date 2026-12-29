@@ -7,30 +7,28 @@
 #include "../MarioState.hpp"
 #include "engine/halo1.hpp"
 #include "spark/input/Bindings.hpp"
+#include "spark/persistence/Persistence.hpp"
 #include "decomp/sm64.h"
 #include "decomp/audio_defines.h"
 #include "../MarioGameSpeed.hpp"
+#include "../functions/SoundFunctions.hpp"
 
 namespace Mod::Mario::PowderKeg {
+
+    static const char* kPowderKegChargesKey = "powder_keg_charges";
 
     bool isPowderKeg(Engine::Entity* entity) {
         return entity && entity->fromResourcePath(POWDER_KEG_RESOURCE_PATH);
     }
 
-    bool marioIsTouchingKegEquipment() {
-        auto marioPos = marioWorldPosition();
-        bool touching = false;
-        Engine::foreachEntityInRadius(marioPos, 0.3f, [&touching](Engine::Entity* entity) {
-            if (!touching && isPowderKeg(entity)) {
-                removeEquipmentEntity(entity);
-                touching = true;
-            }
-        });
-        return touching;
+    void playEquipSound() {
+        Mod::Mario::Sound::playSoundImpulse("sound\\sfx\\weapons\\weapon_pickup_ammo\\grenade_ammo", 2.0f);
     }
 
     uint32_t getKegCharges() {
-        return Engine::Scripting::readGlobal("powder_keg_charges");
+        auto pCharges = Spark::Persistence::getValue<uint32_t>(kPowderKegChargesKey);
+        if (!pCharges) return 0;
+        return *pCharges;
     }
 
     bool isKegEquiped() {
@@ -39,27 +37,26 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void setKegCharges(uint32_t charges) {
-        std::string command = "(set powder_keg_charges " + std::to_string(charges) + ")";
-        const char* commandCStr = command.c_str();
-        Engine::Scripting::submit(commandCStr);
+        auto pCharges = Spark::Persistence::getValue<uint32_t>(kPowderKegChargesKey);
+        if (!pCharges) return;
+        *pCharges = charges;
     }
 
     void setKegEquiped(bool active) {
         if (active) {
-            setKegCharges(20);
+            setKegCharges(5);
+            playEquipSound();
         } else {
             setKegCharges(0);
         }
     }
 
     void consumeKegCharge() {
-        // Still experimenting with how to balance this. Gonna let players have unlimited charges for now.
-
-        // uint32_t charges = getKegCharges();
-        // if (charges > 0) {
-        //     charges--;
-        //     setKegCharges(charges);
-        // }
+        uint32_t charges = getKegCharges();
+        if (charges > 0) {
+            charges--;
+            setKegCharges(charges);
+        }
     }
 
     void updatePose() {
@@ -89,7 +86,7 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void dealBoostDamage(float amount = 0.5f) {
-        Mod::Mario::damagePlayer(amount, 1.0f);
+        // Mod::Mario::damagePlayer(amount, 1.0f);
         grantFreeBulletTime(1000);
     }
 
@@ -166,7 +163,7 @@ namespace Mod::Mario::PowderKeg {
 
         if (bonkDamage(currentAction) && !bonkDamage(lastAction)) {
             auto damage = bonkDamage(currentAction) * lastSpeed / 16.0f;
-            Mod::Mario::damagePlayer((float) damage, 1.0f);
+            // Mod::Mario::damagePlayer((float) damage, 1.0f);
             if (damage > 5.0f) spawnExplosionEffect();
         }
 
@@ -174,11 +171,11 @@ namespace Mod::Mario::PowderKeg {
         lastSpeed = currentSpeed;
     }
     
-    void updateControls() {
+    void updateControls(bool wasEquiped) {
         auto currentAction = marioState.action;
         auto static lastAction = currentAction;
 
-        if (currentAction != lastAction) {
+        if (wasEquiped && currentAction != lastAction) {
             onActionStart(currentAction, lastAction);
         }
 
@@ -186,14 +183,14 @@ namespace Mod::Mario::PowderKeg {
     }
 
     void update() {
+        static bool wasEquiped = false;
         updatePose();
         if (!isKegEquiped()) {
-            if (marioIsTouchingKegEquipment()) {
-                setKegEquiped(true);
-            }
+            wasEquiped = false;
         } else {
-            updateControls();
+            updateControls(wasEquiped);
             updateMarioBonkDamage();
+            wasEquiped = true;
         }
     }
 

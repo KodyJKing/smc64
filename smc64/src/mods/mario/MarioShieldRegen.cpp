@@ -2,7 +2,6 @@
 
 #include "MarioState.hpp"
 #include "decomp/sm64.h"
-#include "decomp/audio_defines.h"
 #include "libsm64.h"
 
 namespace Mod::Mario {
@@ -22,12 +21,11 @@ namespace Mod::Mario {
         player->shield += amount;
         player->shield = min(player->shield, 1.0f);
         player->shield = max(oldShield, player->shield);
+    }
 
-        float actualRegen = player->shield - oldShield;
-
-        if (actualRegen > 0.1f) {
-            // sm64_play_sound_global(SOUND_GENERAL_HEART_SPIN);
-        }
+    void regenerateShield(uint32_t player, float amount, bool allowOvershield) {
+        auto entity = Engine::getEntityPointer(player);
+        regenerateShield(entity, amount, allowOvershield);
     }
     
     void updateShieldRegen(Engine::Entity* player) {

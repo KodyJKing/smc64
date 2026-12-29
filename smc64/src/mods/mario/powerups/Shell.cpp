@@ -1,13 +1,12 @@
-#include "MarioShell.hpp"
+#include "Shell.hpp"
 
-#include "functions/MarioWorldPosition.hpp"
+#include "../functions/MarioWorldPosition.hpp"
+#include "../MarioState.hpp"
+#include "../MarioSkeleton.hpp"
 #include "spark/hook/Hooks.hpp"
 #include "engine/halo1.hpp"
-#include "MarioState.hpp"
-#include "MarioSkeleton.hpp"
 #include "libsm64.h"
 #include "decomp/sm64.h"
-#include "functions/KillPlayer.hpp"
 
 namespace Mod::Mario::Shell {
 
@@ -44,23 +43,10 @@ namespace Mod::Mario::Shell {
         }
     }
 
-    bool marioIsTouchingShellEquipment() {
-        auto marioPos = marioWorldPosition();
-        bool touching = false;
-        Engine::foreachEntityInRadius(marioPos, 0.1f, [&touching](Engine::Entity* entity) {
-            if (!touching && isShield(entity)) {
-                removeEquipmentEntity(entity);
-                touching = true;
-            }
-        });
-        return touching;
-    }
-
     void checkForCrash() {
         static uint32_t wasRidingShell = false;
         if (wasRidingShell && isMarioInCrashState()) {
-            // killPlayer();
-            damagePlayer(20.0f, 1.0f);
+            // damagePlayer(20.0f, 1.0f);
         }
         wasRidingShell = isMarioInShellAction();
     }
@@ -68,9 +54,6 @@ namespace Mod::Mario::Shell {
     void updateShellState() {
         checkForCrash();
         if (isMarioInShellAction()) return;
-        if (marioIsTouchingShellEquipment()) {
-            putMarioOnShell();
-        }
     }
 
     void updateShellPose() {

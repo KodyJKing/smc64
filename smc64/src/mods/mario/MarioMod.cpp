@@ -10,14 +10,21 @@
 #include "MarioPauseTab.hpp"
 #include "spark/events/TeleportPlayer.hpp"
 #include "functions/TeleportMario.hpp"
+#include "functions/MarioModelSwap.hpp"
+#include "powerups/Equipment.hpp"
 
-// #define DEBUG_MARIO_MOD 1
+#include "decomp/sm64.h"
+#include "decomp/audio_defines.h"
+
+#define DEBUG_MARIO_MOD 1
 
 #ifdef DEBUG_MARIO_MOD
     #define LOG(x) std::cout << "[MarioMod] " << x << std::endl;
 #else
     #define LOG(x) ;
 #endif
+
+// const char* kCoinResourcePath = "smc64\\coin\\coin";
 
 void MarioMod::init() {
     using Bus = Spark::EventBus<void>;
@@ -40,6 +47,8 @@ void MarioMod::init() {
         Mod::Mario::deinitMario();
         next();
     }, nullptr);
+
+    Mod::Mario::Equipment::initHandlers(modId_);
 
     Spark::UpdateAllEntities::addHandler(modId_, +[](void*, auto next) {
         Mod::Mario::update();
@@ -105,11 +114,16 @@ void MarioMod::init() {
         Mod::Mario::teleportMario(position);
     });
 
-    // We do our own entity collision for Mario. Skip the engine's.
     Spark::EntityVsEntityCollision::addHandler(modId_, +[](void*, auto next, uint32_t flags, uint32_t otherEntityHandle, Vec3* pos, float radius, float param_5, float param_6, uint32_t entityHandle, void* p8) {
         uint32_t playerHandle = Engine::getPlayerHandle();
         if (entityHandle == playerHandle || otherEntityHandle == playerHandle) {
-            return;
+            // We do our own entity collision for Mario. Skip the engine's for bipeds to keep Mario from pushing them through walls.
+            // Note for future: A better approach may be to integrate the two engine's
+            // positional solving so Mario can push entities without pushing them through obstacles.
+            auto otherHandle = entityHandle == playerHandle ? otherEntityHandle : entityHandle;
+            auto otherEntity = Engine::getEntityPointer(otherHandle);
+            if (otherEntity && otherEntity->entityCategory == Engine::EntityCategory_Biped)
+                return;
         }
         next(flags, otherEntityHandle, pos, radius, param_5, param_6, entityHandle, p8);
     }, nullptr);
@@ -138,9 +152,20 @@ void MarioMod::init() {
         }
     }, nullptr);
 
+    Mod::Mario::swapCyborgModels(FALSE); 
 }
 
 void MarioMod::free() {
+
+    // // Restore Cheif size to 1.0f;
+    // {
+    //     auto playerHandle = Engine::getPlayerHandle();
+    //     if (playerHandle != 0xFFFFFFFF) 
+    //         Spark::ObjectSetScale::original(playerHandle, 1.0f, 0);
+    // }
+    
+    Mod::Mario::swapCyborgModels(true);
+    
     if (!Mod::Mario::checkRom(false)) {
         LOG("SM64 ROM file not found. Mario mod was not initialized, skipping free().");
         return;

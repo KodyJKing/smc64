@@ -32,6 +32,8 @@ namespace Mod::Mario::MarioDamageHook {
 
             // === Damage to the player ===
             if (entityHandle == playerHandle) {
+
+                event->damageMultiplier *= 2.0f;
                 
                 // Ignore fall and vehicle collision damage to the player when Mario is active.
                 if (damageTagPath.find("globals\\falling") != std::string::npos) return;
